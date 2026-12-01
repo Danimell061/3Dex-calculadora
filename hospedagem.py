@@ -1,10 +1,10 @@
 """Entrada da central hospedada atrás de HTTPS."""
 import json
 import os
-from hmac import compare_digest
+from hmac import compare_digest, digest
 
 import psycopg
-from flask import Flask, abort, jsonify, request, send_from_directory
+from flask import Flask, abort, jsonify, redirect, render_template, request, send_from_directory, session
 from servidor import KEYS, PUBLIC, ROOT
 
 app = Flask(__name__, static_folder=None)
@@ -13,6 +13,8 @@ senha = os.environ["CENTRAL_SENHA"].encode()
 if not senha:
     raise ValueError("Configure CENTRAL_SENHA antes de iniciar o serviço.")
 database_url = os.environ["DATABASE_URL"]
+app.secret_key = digest(database_url.encode(), b"3dex-session:" + senha, "sha256")
+app.config.update(SESSION_COOKIE_SECURE=True, SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
 
 
 def connect():
@@ -27,12 +29,32 @@ with connect() as db:
 
 @app.before_request
 def autenticar():
-    if request.endpoint == "saude":
+    if request.endpoint in {"saude", "login"} or session.get("usuario") == "3dex":
         return
-    cred = request.authorization
-    if not (cred and cred.type == "basic" and cred.username == "3dex"
-            and compare_digest((cred.password or "").encode(), senha)):
-        return "", 401, {"WWW-Authenticate": 'Basic realm="3Dex Lab", charset="UTF-8"'}
+    if request.path == "/":
+        return redirect("/login")
+    abort(401)
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        if request.headers.get("Origin") != "https://" + request.host:
+            abort(403)
+        if request.form.get("usuario") == "3dex" and compare_digest(request.form.get("senha", "").encode(), senha):
+            session.clear()
+            session["usuario"] = "3dex"
+            return redirect("/", code=303)
+        return render_template("login.html", erro=True), 401
+    return redirect("/") if session.get("usuario") else render_template("login.html")
+
+
+@app.post("/sair")
+def sair():
+    if request.headers.get("Origin") != "https://" + request.host:
+        abort(403)
+    session.clear()
+    return redirect("/login", code=303)
 
 
 @app.after_request
@@ -53,6 +75,9 @@ def pagina(arquivo=""):
     if arquivo not in PUBLIC:
         abort(404)
     nome, tipo = PUBLIC[arquivo]
+    if nome == "index.html":
+        return (ROOT / nome).read_text(encoding="utf-8").replace("<small>Uso interno · Local</small>",
+            '<form action="/sair" method="post"><button class="sub" type="submit">Sair</button></form>')
     return send_from_directory(ROOT, nome, mimetype=tipo)
 
 
