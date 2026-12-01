@@ -280,7 +280,7 @@ document.addEventListener("click",e=>{
   else return;
   edicao=null;desenhar();
 });
-document.addEventListener("submit",e=>{
+$("view").addEventListener("submit",e=>{
   e.preventDefault();const f=e.target, k=f.id,v=val(f);
   if(v.nome===""||v.cliente==="")return nota("Informe um nome válido.");
   if(edicao?.k===k){

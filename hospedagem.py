@@ -77,7 +77,7 @@ def pagina(arquivo=""):
     nome, tipo = PUBLIC[arquivo]
     if nome == "index.html":
         return (ROOT / nome).read_text(encoding="utf-8").replace("<small>Uso interno · Local</small>",
-            '<form action="/sair" method="post"><button class="sub" type="submit">Sair</button></form>')
+            '<form class="saida" action="/sair" method="post"><button class="sub" type="submit">Sair</button></form>')
     return send_from_directory(ROOT, nome, mimetype=tipo)
 
 
