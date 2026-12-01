@@ -3,15 +3,26 @@ import json
 import os
 from hmac import compare_digest
 
+import psycopg
 from flask import Flask, abort, jsonify, request, send_from_directory
-from servidor import KEYS, PUBLIC, ROOT, connect, inicializar
+from servidor import KEYS, PUBLIC, ROOT
 
 app = Flask(__name__, static_folder=None)
 app.config["MAX_CONTENT_LENGTH"] = 32_000_000
 senha = os.environ["CENTRAL_SENHA"].encode()
 if len(senha) < 16:
     raise ValueError("Configure CENTRAL_SENHA com pelo menos 16 caracteres.")
-inicializar()
+database_url = os.environ["DATABASE_URL"]
+
+
+def connect():
+    return psycopg.connect(database_url, sslmode="require", connect_timeout=10)
+
+
+with connect() as db:
+    db.execute("create table if not exists central_3dex (id integer primary key, rev bigint not null, content text not null)")
+    db.execute("insert into central_3dex values (1,0,%s) on conflict (id) do nothing",
+               (json.dumps({k: [] for k in KEYS}),))
 
 
 @app.before_request
@@ -33,8 +44,6 @@ def proteger_resposta(resposta):
 
 @app.get("/saude")
 def saude():
-    with connect() as db:
-        db.execute("select rev from central").fetchone()
     return "", 200
 
 
@@ -51,7 +60,7 @@ def pagina(arquivo=""):
 def dados():
     if request.method == "GET":
         with connect() as db:
-            rev, content = db.execute("select rev,content from central").fetchone()
+            rev, content = db.execute("select rev,content from central_3dex where id=1").fetchone()
         return jsonify(rev=rev, data=json.loads(content))
     if request.headers.get("Origin") != "https://" + request.host:
         abort(403)
@@ -66,6 +75,6 @@ def dados():
     except ValueError:
         abort(400)
     with connect() as db:
-        if db.execute("update central set rev=rev+1, content=? where rev=?", (content, req["rev"])).rowcount == 0:
+        if db.execute("update central_3dex set rev=rev+1, content=%s where id=1 and rev=%s", (content, req["rev"])).rowcount == 0:
             abort(409)
     return jsonify({})

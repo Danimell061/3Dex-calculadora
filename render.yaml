@@ -2,16 +2,12 @@ services:
   - type: web
     name: 3dex-calculadora
     runtime: python
-    plan: starter
+    plan: free
     healthCheckPath: /saude
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn --bind 0.0.0.0:$PORT hospedagem:app
-    disk:
-      name: cadastros
-      mountPath: /var/data
-      sizeGB: 1
     envVars:
-      - key: CENTRAL_DATA_DIR
-        value: /var/data
+      - key: DATABASE_URL
+        sync: false
       - key: CENTRAL_SENHA
         generateValue: true
