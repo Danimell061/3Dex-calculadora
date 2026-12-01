@@ -10,8 +10,8 @@ from servidor import KEYS, PUBLIC, ROOT
 app = Flask(__name__, static_folder=None)
 app.config["MAX_CONTENT_LENGTH"] = 32_000_000
 senha = os.environ["CENTRAL_SENHA"].encode()
-if len(senha) < 16:
-    raise ValueError("Configure CENTRAL_SENHA com pelo menos 16 caracteres.")
+if not senha:
+    raise ValueError("Configure CENTRAL_SENHA antes de iniciar o serviço.")
 database_url = os.environ["DATABASE_URL"]
 
 
@@ -30,7 +30,7 @@ def autenticar():
     if request.endpoint == "saude":
         return
     cred = request.authorization
-    if not (cred and cred.type == "basic" and cred.username == "admin"
+    if not (cred and cred.type == "basic" and cred.username == "3dex"
             and compare_digest((cred.password or "").encode(), senha)):
         return "", 401, {"WWW-Authenticate": 'Basic realm="3Dex Lab", charset="UTF-8"'}
 
