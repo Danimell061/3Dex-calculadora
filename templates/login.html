@@ -4,6 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Entrar · 3Dex Lab</title>
+  <script>
+    if (location.protocol === "file:" || location.pathname.endsWith("/login.html")) {
+      location.replace("https://threedex-calculadora.onrender.com/login");
+    }
+  </script>
   <style>
     * {box-sizing:border-box}
     body {margin:0;min-height:100svh;display:grid;place-items:center;padding:20px;background:#f6f4fa;color:#241e32;font:1rem/1.5 system-ui,sans-serif}
@@ -15,7 +20,8 @@
     input {margin-top:5px;border:1px solid #bab3c7}
     button {margin-top:24px;background:#6040b3;color:white;border:0;font-weight:650;cursor:pointer}
     :focus-visible {outline:3px solid #9b79e6;outline-offset:2px}
-    [role=alert] {color:#942642}
+    [role=alert] {display:none;color:#942642}
+    .erro-login[role=alert] {display:block}
   </style>
 </head>
 <body><main>
@@ -24,7 +30,7 @@
   <form method="post" action="/login">
     <label>Usuário<input name="usuario" autocomplete="username" required autofocus></label>
     <label>Senha<input type="password" name="senha" autocomplete="current-password" required></label>
-    {% if erro %}<p role="alert">Confira o usuário e a senha e tente novamente.</p>{% endif %}
+    <!-- {% if erro %} --><p role="alert" class="{{ 'erro-login' if erro else '' }}">Confira o usuário e a senha e tente novamente.</p><!-- {% endif %} -->
     <button type="submit">Entrar</button>
   </form>
 </main></body>
